@@ -1,0 +1,55 @@
+# API Framework
+fastapi==0.111.0
+uvicorn[standard]==0.30.0
+python-multipart==0.0.9
+
+# База данных
+sqlalchemy==2.0.30
+asyncpg==0.29.0
+alembic==1.13.1
+psycopg2-binary==2.9.9
+
+# Redis + Celery
+redis==5.0.4
+celery==5.4.0
+redbeat==2.2.0
+flower==2.0.1  # мониторинг Celery (опционально)
+
+# AI / Агенты
+openai==1.30.1          # OpenAI Agents SDK + DeepSeek (совместимый API)
+httpx==0.27.0
+
+# Авторизация
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+pydantic[email]==2.7.1
+pydantic-settings==2.2.1
+
+# Шифрование API-ключей
+cryptography==42.0.7
+
+# Браузерная автоматизация (Sora)
+playwright==1.44.0
+
+# Утилиты
+python-dotenv==1.0.1
+aiofiles==23.2.1
+pillow==10.3.0
+httpx==0.27.0
+tenacity==8.3.0         # retry логика
+apscheduler==3.10.4
+websockets==12.0
+
+# VK API
+vk-api==11.9.9
+
+# Google Drive
+google-auth==2.29.0
+google-auth-oauthlib==1.2.0
+google-api-python-client==2.130.0
+
+# Яндекс.Диск
+yadisk==2.1.0
+
+# Логирование
+structlog==24.2.0
