@@ -55,11 +55,17 @@ migrate-create:
 # ─── Бэкап ────────────────────────────────────────────────
 backup:
 	@mkdir -p backups
-	@FILENAME=backups/db_$$(date +%Y%m%d_%H%M%S).sql && \
+	@FILENAME=backups/db_$$(date +%Y%m%d_%H%M%S).sql.gz && \
 	docker-compose exec -T postgres pg_dump \
 		-U $$(grep POSTGRES_USER .env | cut -d= -f2) \
-		$$(grep POSTGRES_DB .env | cut -d= -f2) > $$FILENAME && \
+		$$(grep POSTGRES_DB .env | cut -d= -f2) | gzip > $$FILENAME && \
 	echo "✓ Бэкап: $$FILENAME"
+
+install-cron:
+	sudo bash scripts/install_cron.sh
+
+update:
+	bash scripts/update.sh
 
 # ─── Чистка ───────────────────────────────────────────────
 clean-media:

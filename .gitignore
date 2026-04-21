@@ -2,7 +2,7 @@
 .env
 *.key
 *.pem
-ishodniki/
+
 # Python
 __pycache__/
 *.py[cod]

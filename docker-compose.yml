@@ -15,16 +15,23 @@ services:
     networks:
       - promo_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-promo}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-promo} -d ${POSTGRES_DB:-promo_dept}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
 
   redis:
     image: redis:7-alpine
     container_name: promo_redis
     restart: unless-stopped
-    command: redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+      --appendonly yes
     volumes:
       - redis_data:/data
     networks:
@@ -52,7 +59,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
 
   celery_worker:
     build:
@@ -67,7 +80,8 @@ services:
     networks:
       - promo_net
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     command: celery -A app.core.celery_app worker --loglevel=info --concurrency=4
 
   celery_beat:
@@ -93,11 +107,15 @@ services:
     volumes:
       - ./backend:/app
       - media_storage:/app/media
+      - playwright_sessions:/root/.local/share/ms-playwright
     networks:
       - promo_net
     depends_on:
-      - backend
+      redis:
+        condition: service_healthy
+    working_dir: /app
     command: python -m app.services.sora_worker
+    shm_size: "1g"
 
   frontend:
     build:
@@ -105,11 +123,13 @@ services:
       dockerfile: Dockerfile
     container_name: promo_frontend
     restart: unless-stopped
-    env_file: .env
+    environment:
+      NEXT_PUBLIC_API_URL: /api
     networks:
       - promo_net
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   nginx:
     image: nginx:alpine
@@ -134,10 +154,23 @@ services:
     depends_on:
       - nginx
 
+  uptime_kuma:
+    image: louislam/uptime-kuma:1
+    container_name: promo_monitor
+    restart: unless-stopped
+    volumes:
+      - uptime_kuma_data:/app/data
+    networks:
+      - promo_net
+    expose:
+      - "3001"
+
 volumes:
   postgres_data:
   redis_data:
   media_storage:
+  playwright_sessions:
+  uptime_kuma_data:
 
 networks:
   promo_net:

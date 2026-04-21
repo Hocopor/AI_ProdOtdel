@@ -111,26 +111,17 @@ async def start_promotion(
     db: AsyncSession = Depends(get_db),
     _: dict = Depends(get_current_user),
 ):
-    """Запускает полный цикл: CMO → Аналитик → Стратег → ..."""
-    from app.agents.cmo import CMOAgent
-    from app.core.llm_router import LLMProvider
-
+    """Запускает полный цикл через content_workflow: Аналитик → Стратег → ждёт утверждения."""
     project = await _get_or_404(db, project_id)
 
-    # Получаем конфиг агента CMO
-    result = await db.execute(
-        select(ProjectAgent).where(
-            ProjectAgent.project_id == project_id,
-            ProjectAgent.agent_type == AgentType.CMO,
-        )
-    )
-    agent_config = result.scalar_one_or_none()
-    provider = LLMProvider(agent_config.llm_provider) if agent_config else LLMProvider.DEEPSEEK
+    # Если передано описание — обновляем
+    if body.description and body.description.strip():
+        project.description = body.description.strip()
+        await db.commit()
 
-    cmo = CMOAgent(project_id=project.id, project_name=project.name, llm_provider=provider)
-    plan = await cmo.handle_new_project(body.description)
-
-    return {"status": "started", "plan": plan}
+    from app.services.content_workflow import run_full_pipeline
+    result = await run_full_pipeline(project_id)
+    return {"status": "started", **result}
 
 
 # ─── Helpers ──────────────────────────────────────────────

@@ -62,6 +62,8 @@ async def _apply_approval(db: AsyncSession, approval: Approval):
             update(ContentItem).where(ContentItem.id == approval.entity_id)
             .values(status="approved", approved_at=now)
         )
+        # Автоматически создаём запись в очереди публикаций
+        await _auto_schedule_content(db, approval)
     elif approval.entity_type == "strategy":
         await db.execute(
             update(Strategy).where(Strategy.id == approval.entity_id)
@@ -72,6 +74,33 @@ async def _apply_approval(db: AsyncSession, approval: Approval):
             update(ContentPlan).where(ContentPlan.id == approval.entity_id)
             .values(status="approved", approved_at=now)
         )
+
+
+async def _auto_schedule_content(db: AsyncSession, approval: Approval):
+    """При утверждении контента — поставить в очередь публикаций."""
+    from app.core.database import Publication
+    data = approval.data or {}
+    scheduled_for_str = data.get("scheduled_for")
+    platform = data.get("platform")
+
+    if not scheduled_for_str or not platform:
+        return  # Нет данных для планирования
+
+    try:
+        scheduled_for = datetime.fromisoformat(scheduled_for_str)
+        if scheduled_for.tzinfo is None:
+            scheduled_for = scheduled_for.replace(tzinfo=timezone.utc)
+
+        pub = Publication(
+            content_id=approval.entity_id,
+            project_id=approval.project_id,
+            platform=platform,
+            status="scheduled",
+            scheduled_for=scheduled_for,
+        )
+        db.add(pub)
+    except Exception:
+        pass  # Ошибка парсинга даты — пропускаем
 
 
 async def _handle_rejection(db: AsyncSession, approval: Approval, feedback: str):

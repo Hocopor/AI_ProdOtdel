@@ -10,7 +10,12 @@ app = Celery(
     "promo_dept",
     broker=settings.REDIS_URL,
     backend=settings.REDIS_URL,
-    include=["app.tasks.publish", "app.tasks.analytics", "app.tasks.agents"],
+    include=[
+        "app.tasks.publish",
+        "app.tasks.analytics",
+        "app.tasks.agents",
+        "app.tasks.reports",
+    ],
 )
 
 app.conf.update(
@@ -51,6 +56,30 @@ app.conf.update(
         "monitor-comments": {
             "task": "app.tasks.agents.monitor_community",
             "schedule": 1800.0,
+        },
+        # Отчёт за полмесяца — 1-го и 16-го в 10:00 МСК
+        "biweekly-report": {
+            "task": "app.tasks.reports.generate_periodic_report",
+            "schedule": crontab(day_of_month="1,16", hour=10, minute=0),
+            "kwargs": {"period_type": "biweekly"},
+        },
+        # Месячный отчёт — 1-го числа в 11:00
+        "monthly-report": {
+            "task": "app.tasks.reports.generate_periodic_report",
+            "schedule": crontab(day_of_month=1, hour=11, minute=0),
+            "kwargs": {"period_type": "monthly"},
+        },
+        # Квартальный — 1 янв, апр, июл, окт в 12:00
+        "quarterly-report": {
+            "task": "app.tasks.reports.generate_periodic_report",
+            "schedule": crontab(month_of_year="1,4,7,10", day_of_month=1, hour=12, minute=0),
+            "kwargs": {"period_type": "quarterly"},
+        },
+        # Годовой — 1 января в 13:00
+        "yearly-report": {
+            "task": "app.tasks.reports.generate_periodic_report",
+            "schedule": crontab(month_of_year=1, day_of_month=1, hour=13, minute=0),
+            "kwargs": {"period_type": "yearly"},
         },
     },
 )

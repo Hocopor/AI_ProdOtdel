@@ -7,15 +7,20 @@ import { api } from "../lib/api"
 import { clsx } from "clsx"
 
 const NAV = [
-  { href: "/dashboard",             icon: "⬡",  label: "Главная" },
-  { href: "/dashboard/approvals",   icon: "🔔", label: "Утверждения", badge: true },
-  { href: "/dashboard/projects",    icon: "📁", label: "Проекты" },
-  { href: "/dashboard/agents",      icon: "🤖", label: "Агенты" },
-  { href: "/dashboard/content",     icon: "📝", label: "Контент" },
-  { href: "/dashboard/publish",     icon: "📤", label: "Публикации" },
-  { href: "/dashboard/analytics",   icon: "📊", label: "Аналитика" },
-  { href: "/dashboard/platforms",   icon: "🔌", label: "Платформы" },
-  { href: "/dashboard/settings",    icon: "⚙️", label: "Настройки" },
+  { href: "/dashboard",                   icon: "⬡",  label: "Главная" },
+  { href: "/dashboard/approvals",         icon: "🔔", label: "Утверждения", badge: true },
+  { href: "/dashboard/projects",          icon: "📁", label: "Проекты" },
+  { href: "/dashboard/agents",            icon: "🤖", label: "Агенты" },
+  { href: "/dashboard/strategies",        icon: "🎯", label: "Стратегии" },
+  { href: "/dashboard/content-plans",     icon: "📅", label: "Контент-планы" },
+  { href: "/dashboard/content",           icon: "📝", label: "Контент" },
+  { href: "/dashboard/sora",              icon: "🎬", label: "Sora (Визуал)" },
+  { href: "/dashboard/publish",           icon: "📤", label: "Публикации" },
+  { href: "/dashboard/community",         icon: "💬", label: "Комьюнити" },
+  { href: "/dashboard/support",           icon: "🎧", label: "Поддержка" },
+  { href: "/dashboard/analytics",         icon: "📊", label: "Аналитика" },
+  { href: "/dashboard/platforms",         icon: "🔌", label: "Платформы" },
+  { href: "/dashboard/settings",          icon: "⚙️", label: "Настройки" },
 ]
 
 export default function Sidebar({ projectId }: { projectId?: number }) {

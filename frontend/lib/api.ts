@@ -136,6 +136,42 @@ export const api = {
     validateVK: (data: { group_token: string; owner_user_id: string }) =>
       apiFetch("/notifications/vk/validate", { method: "POST", body: JSON.stringify(data) }),
   },
+
+  strategies: {
+    list: (projectId: number) => apiFetch<StrategyItem[]>(`/strategies/${projectId}`),
+    active: (projectId: number) => apiFetch<StrategyItem>(`/strategies/${projectId}/active`),
+    create: (projectId: number, content: object, submit = false) =>
+      apiFetch<StrategyItem>(`/strategies/${projectId}`, {
+        method: "POST", body: JSON.stringify({ content, submit_for_approval: submit }),
+      }),
+    update: (projectId: number, id: number, data: Partial<StrategyItem>) =>
+      apiFetch<StrategyItem>(`/strategies/${projectId}/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    generate: (projectId: number, strategyId: number) =>
+      apiFetch(`/strategies/${projectId}/${strategyId}/generate`, { method: "POST" }),
+  },
+
+  community: {
+    list: (projectId: number, params?: { status?: string; platform?: string; sentiment?: string }) => {
+      const q = new URLSearchParams(params as Record<string, string>)
+      return apiFetch<CommunityItem[]>(`/community/${projectId}?${q}`)
+    },
+    stats: (projectId: number) => apiFetch<CommunityStats>(`/community/${projectId}/stats`),
+    reply: (projectId: number, activityId: number, reply_text: string, publish = true) =>
+      apiFetch<CommunityItem>(`/community/${projectId}/${activityId}/reply`, {
+        method: "POST", body: JSON.stringify({ reply_text, publish }),
+      }),
+    aiReply: (projectId: number, activityId: number) =>
+      apiFetch<{ suggested_reply: string }>(`/community/${projectId}/${activityId}/ai-reply`, { method: "POST" }),
+    escalate: (projectId: number, activityId: number) =>
+      apiFetch(`/community/${projectId}/${activityId}/escalate`, { method: "POST" }),
+    ignore: (projectId: number, activityId: number) =>
+      apiFetch(`/community/${projectId}/${activityId}/ignore`, { method: "POST" }),
+  },
+
+  workflow: {
+    runPipeline: (projectId: number) =>
+      apiFetch(`/projects/${projectId}/start-promotion`, { method: "POST", body: JSON.stringify({ description: "" }) }),
+  },
 }
 
 // ─── Типы ─────────────────────────────────────────────────
@@ -187,4 +223,23 @@ export interface Platform {
 }
 export interface PlatformConfig {
   platform: string; is_enabled: boolean; content_types: string[]; credentials?: Record<string, string>
+}
+
+export interface StrategyItem {
+  id: number; project_id: number; version: number
+  content: Record<string, unknown>; status: string
+  approved_at: string | null; created_at: string
+}
+export interface CommunityItem {
+  id: number; project_id: number; platform: string
+  activity_type: string | null; author_name: string | null
+  content: string; sentiment: string | null; status: string
+  our_reply: string | null; replied_at: string | null; created_at: string
+}
+export interface CommunityStats {
+  by_sentiment: Record<string, number>
+  by_status: Record<string, number>
+  by_platform: Record<string, number>
+  pending_count: number
+  escalated_count: number
 }
